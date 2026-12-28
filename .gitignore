@@ -1,0 +1,5 @@
+table.bin
+/doi-oa-referral
+*.csv
+*.csv.gz
+__pycache__/
