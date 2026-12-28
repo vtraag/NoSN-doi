@@ -61,9 +61,9 @@ their hosts to `settings` in the SQL.
 **Update.** For a new CWTS release, replace `openalex_2026aug` in the SQL, rebuild and
 restart. A failed build leaves the old `table.bin` in place.
 
-**Host.** Run it behind a web server or CDN that handles HTTPS. The `Dockerfile` makes
-an image containing only the program; mount the table at `/data/table.bin`. `/healthz`
-answers 204. Answers may be cached for a day.
+**Host.** The [deployment guide](docs/deploy.md) covers a rented server with HTTPS. There
+is also a `Dockerfile` (not yet tested) for an image containing only the program; mount
+the table at `/data/table.bin`. `/healthz` answers 204. Answers may be cached for a day.
 
 ## How a location is chosen
 
@@ -138,6 +138,8 @@ Measured with 3 million made-up DOIs on a 4-core virtual machine:
 | `table.go` | table format, lookup and builder |
 | `handler.go` | redirect rules |
 | `main.go` | command line |
+| `deploy/` | server settings and installation script |
+| `docs/deploy.md` | deployment guide |
 
 ## Tests
 
