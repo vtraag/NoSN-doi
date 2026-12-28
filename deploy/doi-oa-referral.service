@@ -1,0 +1,28 @@
+[Unit]
+Description=DOI open access referral service
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/opt/doi-oa-referral/doi-oa-referral serve -addr 127.0.0.1:8080 -table /opt/doi-oa-referral/table.bin
+Restart=always
+RestartSec=1
+LimitNOFILE=65536
+
+# The service only reads two files and answers on one local port.
+DynamicUser=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

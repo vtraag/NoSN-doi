@@ -1,0 +1,27 @@
+# Caddy obtains and renews the HTTPS certificate by itself.
+# Replace doi.example.org with your own domain name.
+{
+	# Drop idle connections, so that many visitors do not use up memory.
+	servers {
+		timeouts {
+			read_header 5s
+			idle 30s
+		}
+	}
+}
+
+doi.example.org {
+	reverse_proxy 127.0.0.1:8080 {
+		# Hold requests while the service restarts, instead of failing them.
+		lb_try_duration 5s
+		lb_try_interval 50ms
+	}
+	# Smaller responses.
+	header {
+		-Server
+		-Via
+		-Alt-Svc
+		defer
+	}
+	# No access log: which DOIs people look up is not recorded.
+}
