@@ -3,6 +3,10 @@
 -- case, no resolver), url, work_id (the OpenAlex work, for joining to the CWTS tables),
 -- plus columns that explain the choice.
 --
+-- Run sn_doi.sql first: it creates nosn-doi.oa.sn_doi, the SN DOIs this query starts from.
+-- The publisher ID, the DOI prefixes and sn_publisher are also in that file: change them
+-- in both.
+--
 -- Source: CWTS relational OpenAlex database, public on BigQuery, location EU.
 -- To use another release, replace openalex_2026aug throughout.
 -- Column names follow github.com/CWTSLeiden/CWTS-OpenAlex-databases, tag 2026aug.
@@ -60,7 +64,6 @@ source_info AS (
   SELECT
     s.source_id,
     COLLATE(s.source, '') AS source,
-    s.host_organization_publisher_id IS NOT NULL AS has_publisher,
     sn.publisher_id IS NOT NULL AS is_sn,
     -- A repository run by a university, but not a preprint server.
     COALESCE(
@@ -78,46 +81,6 @@ source_info AS (
   LEFT JOIN `cwts-leiden.openalex_2026aug.institution_type` AS it
     ON i.institution_type_id = it.institution_type_id
   CROSS JOIN settings
-),
-
--- ---------------------------------------------------------------- which DOIs are SN's
--- A work can carry several DOIs, for example a preprint and an article. Each DOI is
--- judged by the location it belongs to. work.source_id is used only for DOIs that
--- appear in no location, so an arXiv DOI on an SN article is not taken for an SN DOI.
-doi_evidence AS (
-  SELECT
-    work_id,
-    REGEXP_EXTRACT(LOWER(COLLATE(id, '')), r'^doi:(?:https?://(?:dx\.)?doi\.org/)?(10\..+)$') AS doi,
-    source_id,
-    TRUE AS from_location
-  FROM `cwts-leiden.openalex_2026aug.work_location`
-  WHERE STARTS_WITH(LOWER(id), 'doi:')
-  UNION ALL
-  SELECT work_id, LOWER(COLLATE(doi, '')), source_id, FALSE
-  FROM `cwts-leiden.openalex_2026aug.work`
-  WHERE doi IS NOT NULL
-),
-doi_judged AS (
-  SELECT
-    e.work_id,
-    e.doi,
-    e.from_location,
-    CASE
-      WHEN s.has_publisher THEN s.is_sn
-      ELSE REGEXP_EXTRACT(e.doi, r'^[^/]+') IN UNNEST(sn_prefixes)
-    END AS is_sn
-  FROM doi_evidence AS e
-  LEFT JOIN source_info AS s ON e.source_id = s.source_id
-  CROSS JOIN settings
-  WHERE e.doi IS NOT NULL
-    -- A line break inside a DOI would split a line of the exported file.
-    AND NOT REGEXP_CONTAINS(e.doi, r'[\x00-\x1f]')
-),
-sn_doi AS (
-  SELECT work_id, doi
-  FROM doi_judged
-  GROUP BY work_id, doi
-  HAVING IF(LOGICAL_OR(from_location), LOGICAL_OR(from_location AND is_sn), LOGICAL_OR(is_sn))
 ),
 
 -- ---------------------------------------------------------------- OA copies elsewhere
@@ -186,7 +149,7 @@ ranked AS (
         -- 4. fixed order, so that reruns give the same answer
         c.location_seq, c.work_id, c.url
     ) AS choice
-  FROM sn_doi AS d
+  FROM `nosn-doi.oa.sn_doi` AS d
   JOIN candidate AS c ON d.work_id = c.work_id
   CROSS JOIN settings
   WHERE NOT REGEXP_CONTAINS(c.host, sn_hosts)

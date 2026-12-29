@@ -13,7 +13,8 @@ The service is one program and one file, `table.csv`, which it reads into memory
 starts. It has no database and no dependencies, and makes no outgoing connections.
 
 ```
-CWTS OpenAlex on BigQuery ──sql/alternatives.sql──▶ nosn-doi.oa.nosn_alternative
+CWTS OpenAlex on BigQuery ──sql/sn_doi.sql──▶ nosn-doi.oa.sn_doi
+  ──sql/alternatives.sql──▶ nosn-doi.oa.nosn_alternative
   ──export──▶ table.csv ──serve──▶ redirects
 ```
 
@@ -25,14 +26,15 @@ been run on the real data**. Check the first real result as described below befo
 ## Use
 
 You need Go 1.24 or later, and for the first step the Google Cloud command line
-tools, signed in, with a project that the query is billed to and write access to the
+tools, signed in, with a project that the queries are billed to and write access to the
 dataset `nosn-doi.oa`.
 
 ```sh
-# 1. See how much data the query reads. This is free.
+# 1. See how much data the queries read. This is free. The second query can only be
+#    checked once the first has been run.
 DRY_RUN=1 PROJECT=my-project scripts/build-table.sh
 
-# 2. Run the query, store the result in BigQuery and write table.csv.
+# 2. Run the queries, store the results in BigQuery and write table.csv.
 PROJECT=my-project BUCKET=gs://my-bucket scripts/build-table.sh
 
 # 3. Try a few DOIs, then start the service.
@@ -42,11 +44,11 @@ go build
 curl -I http://localhost:8080/10.1038/nature12373
 ```
 
-The CWTS datasets are in the EU location, so the bucket and result dataset must be
-too. You can also paste `sql/alternatives.sql` into the BigQuery console, export the
-table it creates as CSV, and use that file as `table.csv`. Only the first two columns,
-`doi` and `url`, are used. To store the result elsewhere, change the table name in both
-the SQL and `scripts/build-table.sh`.
+The CWTS datasets are in the EU location, so the bucket and result dataset must be too.
+You can also paste `sql/sn_doi.sql` and then `sql/alternatives.sql` into the BigQuery
+console, export the table the second one creates as CSV, and use that file as
+`table.csv`. Only the first two columns, `doi` and `url`, are used. To store the results
+elsewhere, change the table names in both SQL files and `scripts/build-table.sh`.
 
 **Check the first result.** The full result stays in
 `nosn-doi.oa.nosn_alternative`, with the version and source of each copy, and the
@@ -61,7 +63,20 @@ GROUP BY ALL ORDER BY n DESC LIMIT 50
 Look for sources that are really Springer Nature or hold only metadata, and add
 their hosts to `settings` in the SQL.
 
-**Update.** For a new CWTS release, replace `openalex_2026aug` in the SQL, run the
+**DOIs without an alternative.** `nosn-doi.oa.sn_doi` holds all Springer Nature DOIs, one
+row per DOI and OpenAlex work, so count DOIs with `COUNT(DISTINCT doi)`:
+
+```sql
+SELECT COUNT(DISTINCT s.doi) AS sn_dois, COUNT(DISTINCT a.doi) AS with_alternative,
+  COUNT(DISTINCT IF(a.doi IS NULL, s.doi, NULL)) AS without_alternative
+FROM `nosn-doi.oa.sn_doi` AS s
+LEFT JOIN `nosn-doi.oa.nosn_alternative` AS a ON s.doi = a.doi
+```
+
+Without an alternative means that OpenAlex lists no usable open access copy outside
+Springer Nature. The article can still be open access at Springer Nature itself.
+
+**Update.** For a new CWTS release, replace `openalex_2026aug` in both SQL files, run the
 script again and restart. If the script fails, it leaves the old `table.csv` in place.
 
 **Host.** The [deployment guide](docs/deploy.md) covers a rented server with HTTPS. There
@@ -70,7 +85,9 @@ the table at `/data/table.csv`. `/healthz` answers 204. Answers may be cached fo
 
 ## How a location is chosen
 
-All rules are in `sql/alternatives.sql`; the lists are in `settings` at the top.
+`sql/sn_doi.sql` decides which DOIs are Springer Nature's and `sql/alternatives.sql` chooses
+the copy. The lists are in `settings` at the top. The publisher ID, the DOI prefixes and
+the publisher rule are in both files, so change them in both.
 
 **Is it a Springer Nature DOI?** Yes if OpenAlex says the journal or book series belongs
 to Springer Nature or one of its imprints, whatever the DOI prefix. If OpenAlex does not
@@ -133,8 +150,9 @@ Measured with 3 million made-up DOIs on a 4-core virtual machine:
 
 | | |
 |---|---|
+| `sql/sn_doi.sql` | finds all Springer Nature DOIs |
 | `sql/alternatives.sql` | chooses the copy for each DOI |
-| `scripts/build-table.sh` | runs the query and downloads the table |
+| `scripts/build-table.sh` | runs the queries and downloads the table |
 | `table.go` | reads the table and looks DOIs up |
 | `handler.go` | redirect rules |
 | `main.go` | command line |
