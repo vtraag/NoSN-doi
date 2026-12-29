@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -31,10 +32,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !found || wantsMetadata(r.Header.Get("Accept")) || hasResolverOption(r.URL.RawQuery) {
 		target = h.fallback + r.URL.EscapedPath()
 		if r.URL.RawQuery != "" {
-			target += "?" + cleanQuery(r.URL.RawQuery)
+			target += "?" + r.URL.RawQuery
 		}
 	}
-	hdr.Set("Location", target)
+	hdr.Set("Location", asciiURL(target))
 	hdr.Set("Cache-Control", "public, max-age=86400")
 	hdr.Set("Content-Length", "0")
 	w.WriteHeader(http.StatusFound)
@@ -83,11 +84,16 @@ func hasResolverOption(rawQuery string) bool {
 	return false
 }
 
-func cleanQuery(q string) string {
-	return strings.Map(func(c rune) rune {
-		if c <= ' ' || c >= 0x7f {
-			return -1
+// asciiURL encodes the characters that may not appear in a Location header: spaces,
+// control characters and everything outside ASCII.
+func asciiURL(u string) string {
+	var b strings.Builder
+	for i := 0; i < len(u); i++ {
+		if c := u[i]; c <= ' ' || c >= 0x7f {
+			fmt.Fprintf(&b, "%%%02X", c)
+		} else {
+			b.WriteByte(c)
 		}
-		return c
-	}, q)
+	}
+	return b.String()
 }

@@ -13,7 +13,7 @@ import (
 const oaCopy = "https://repo.example/1"
 
 func testServer(t testing.TB) *httptest.Server {
-	table := mustTable(t, "10.1038/abc,"+oaCopy+"\n10.1007/a<b>;2-#,https://repo.example/2\n")
+	table := mustTable(t, "10.1038/abc,"+oaCopy+"\n10.1007/a<b>;2-#,https://repo.example/2\n10.1007/c,https://únic.example/a b\n")
 	s := httptest.NewServer(&Handler{table: table, fallback: "https://doi.org"})
 	t.Cleanup(s.Close)
 	return s
@@ -48,6 +48,7 @@ func TestRedirects(t *testing.T) {
 		{"/https:/dx.doi.org/10.1038/abc", "", oaCopy},
 		{"/10.1038/abc?utm_source=x", "", oaCopy},
 		{"/10.1007/a%3Cb%3E;2-%23", "", "https://repo.example/2"},
+		{"/10.1007/c", "", "https://%C3%BAnic.example/a%20b"},
 		// Everything else goes to doi.org unchanged
 		{"/10.1038/unknown", "", "https://doi.org/10.1038/unknown"},
 		{"/10.1016/J.Cell.1", "", "https://doi.org/10.1016/J.Cell.1"},
