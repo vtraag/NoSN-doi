@@ -75,8 +75,9 @@ FROM `nosn-doi.oa.sn_doi` AS s
 LEFT JOIN `nosn-doi.oa.nosn_alternative` AS a ON s.doi = a.doi
 ```
 
-Without an alternative means that OpenAlex lists no usable open access copy outside
-Springer Nature. The article can still be open access at Springer Nature itself.
+Without an alternative means that OpenAlex lists no usable open access copy
+outside Springer Nature. The article can still be open access at Springer Nature
+itself, if Springer Nature is available again.
 
 **Update.** For a new CWTS release, replace `openalex_2026aug` in both SQL files, run the
 script again and restart. If the script fails, it leaves the old `table.csv` in place.
