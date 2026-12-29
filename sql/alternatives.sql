@@ -4,6 +4,8 @@
 -- Source: CWTS relational OpenAlex database, public on BigQuery, location EU.
 -- To use another release, replace openalex_2026aug throughout.
 -- Column names follow github.com/CWTSLeiden/CWTS-OpenAlex-databases, tag 2026aug.
+-- Text columns there are case-insensitive (collation und:ci), which the REGEXP functions
+-- do not accept, so COLLATE(column, '') removes the collation where a column is read.
 
 WITH
 -- ---------------------------------------------------------------- settings
@@ -54,7 +56,7 @@ sn_publisher AS (
 source_info AS (
   SELECT
     s.source_id,
-    s.source,
+    COLLATE(s.source, '') AS source,
     s.host_organization_publisher_id IS NOT NULL AS has_publisher,
     sn.publisher_id IS NOT NULL AS is_sn,
     -- A repository run by a university, but not a preprint server.
@@ -62,7 +64,7 @@ source_info AS (
       st.source_type = 'repository'
       AND NOT COALESCE(s.is_preprint_repository, FALSE)
       AND IF(s.host_organization_institution_id IS NULL,
-        REGEXP_CONTAINS(s.source, university_names),
+        REGEXP_CONTAINS(COLLATE(s.source, ''), university_names),
         it.institution_type = 'education'),
       FALSE) AS is_university
   FROM `cwts-leiden.openalex_2026aug.source` AS s
@@ -82,13 +84,13 @@ source_info AS (
 doi_evidence AS (
   SELECT
     work_id,
-    REGEXP_EXTRACT(LOWER(id), r'^doi:(?:https?://(?:dx\.)?doi\.org/)?(10\..+)$') AS doi,
+    REGEXP_EXTRACT(LOWER(COLLATE(id, '')), r'^doi:(?:https?://(?:dx\.)?doi\.org/)?(10\..+)$') AS doi,
     source_id,
     TRUE AS from_location
   FROM `cwts-leiden.openalex_2026aug.work_location`
   WHERE STARTS_WITH(LOWER(id), 'doi:')
   UNION ALL
-  SELECT work_id, LOWER(doi), source_id, FALSE
+  SELECT work_id, LOWER(COLLATE(doi, '')), source_id, FALSE
   FROM `cwts-leiden.openalex_2026aug.work`
   WHERE doi IS NOT NULL
 ),
@@ -134,8 +136,8 @@ oa_url AS (
       u.url) AS url
   FROM `cwts-leiden.openalex_2026aug.work_location` AS l
   CROSS JOIN UNNEST([
-    STRUCT(l.landing_page_url AS url, 0 AS is_pdf),
-    STRUCT(l.pdf_url AS url, 1 AS is_pdf)
+    STRUCT(COLLATE(l.landing_page_url, '') AS url, 0 AS is_pdf),
+    STRUCT(COLLATE(l.pdf_url, '') AS url, 1 AS is_pdf)
   ]) AS u
   WHERE l.is_oa
     -- 2000 characters is where the CWTS database cuts URLs off.
@@ -147,7 +149,7 @@ candidate AS (
     o.*,
     s.source,
     COALESCE(s.is_university, FALSE) AS is_university,
-    v.version,
+    COLLATE(v.version, '') AS version,
     REGEXP_EXTRACT(LOWER(o.url), r'^https?://([^/:?#]+)') AS host,
     REGEXP_EXTRACT(LOWER(o.url), r'^https?://(?:dx\.|www\.)?doi\.org/(10\.[^?#]+)') AS url_doi
   FROM oa_url AS o
