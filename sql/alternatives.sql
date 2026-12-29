@@ -1,5 +1,7 @@
 -- One row per Springer Nature (SN) DOI that has an open access copy hosted elsewhere.
--- Output: doi (lower case, no resolver), url, plus columns that explain the choice.
+-- Output: the table nosn-doi.oa.nosn_alternative, replaced on every run, with doi (lower
+-- case, no resolver), url, work_id (the OpenAlex work, for joining to the CWTS tables),
+-- plus columns that explain the choice.
 --
 -- Source: CWTS relational OpenAlex database, public on BigQuery, location EU.
 -- To use another release, replace openalex_2026aug throughout.
@@ -7,6 +9,7 @@
 -- Text columns there are case-insensitive (collation und:ci), which the REGEXP functions
 -- do not accept, so COLLATE(column, '') removes the collation where a column is read.
 
+CREATE OR REPLACE TABLE `nosn-doi.oa.nosn_alternative` AS
 WITH
 -- ---------------------------------------------------------------- settings
 settings AS (
@@ -159,7 +162,7 @@ candidate AS (
 ),
 ranked AS (
   SELECT
-    d.doi, c.url, c.version, c.source, c.is_university,
+    d.doi, c.url, d.work_id, c.version, c.source, c.is_university,
     ROW_NUMBER() OVER (
       PARTITION BY d.doi
       ORDER BY
@@ -192,6 +195,6 @@ ranked AS (
       c.url_doi != d.doi
       AND REGEXP_EXTRACT(c.url_doi, r'^[^/]+') NOT IN UNNEST(sn_prefixes)))
 )
-SELECT doi, url, version, source, is_university
+SELECT doi, url, work_id, version, source, is_university
 FROM ranked
 WHERE choice = 1

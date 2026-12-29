@@ -13,7 +13,8 @@ The service is one program and one file, `table.csv`, which it reads into memory
 starts. It has no database and no dependencies, and makes no outgoing connections.
 
 ```
-CWTS OpenAlex on BigQuery ──sql/alternatives.sql──▶ table.csv ──serve──▶ redirects
+CWTS OpenAlex on BigQuery ──sql/alternatives.sql──▶ nosn-doi.oa.nosn_alternative
+  ──export──▶ table.csv ──serve──▶ redirects
 ```
 
 ## Status
@@ -24,13 +25,14 @@ been run on the real data**. Check the first real result as described below befo
 ## Use
 
 You need Go 1.24 or later, and for the first step the Google Cloud command line
-tools, signed in, with a project of your own that the query is billed to.
+tools, signed in, with a project that the query is billed to and write access to the
+dataset `nosn-doi.oa`.
 
 ```sh
 # 1. See how much data the query reads. This is free.
 DRY_RUN=1 PROJECT=my-project scripts/build-table.sh
 
-# 2. Run the query and write table.csv.
+# 2. Run the query, store the result in BigQuery and write table.csv.
 PROJECT=my-project BUCKET=gs://my-bucket scripts/build-table.sh
 
 # 3. Try a few DOIs, then start the service.
@@ -42,15 +44,17 @@ curl -I http://localhost:8080/10.1038/nature12373
 
 The CWTS datasets are in the EU location, so the bucket and result dataset must be
 too. You can also paste `sql/alternatives.sql` into the BigQuery console, export the
-result as CSV, and use that file as `table.csv`. Only the first two columns, `doi` and
-`url`, are used.
+table it creates as CSV, and use that file as `table.csv`. Only the first two columns,
+`doi` and `url`, are used. To store the result elsewhere, change the table name in both
+the SQL and `scripts/build-table.sh`.
 
 **Check the first result.** The full result stays in
-`my-project.doi_oa_referral.alternatives`, with the version and source of each copy:
+`nosn-doi.oa.nosn_alternative`, with the version and source of each copy, and the
+OpenAlex `work_id` for joining to the CWTS tables:
 
 ```sql
 SELECT version, is_university, source, COUNT(*) AS n
-FROM `my-project.doi_oa_referral.alternatives`
+FROM `nosn-doi.oa.nosn_alternative`
 GROUP BY ALL ORDER BY n DESC LIMIT 50
 ```
 

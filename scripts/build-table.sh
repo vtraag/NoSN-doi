@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Run the BigQuery query and download its result as table.csv.
+# Store the query result in BigQuery, as nosn-doi.oa.nosn_alternative, and download its
+# doi and url columns as table.csv.
 #
-#   PROJECT  your own Google Cloud project; the query is billed to it
+#   PROJECT  Google Cloud project the query is billed to; you need write access to nosn-doi.oa
 #   BUCKET   a Cloud Storage bucket you can write to, in the EU, e.g. gs://my-bucket
-#   DATASET  dataset for the result table, in the EU (default doi_oa_referral, created if missing)
 #   OUT      file to write (default table.csv)
 #   DRY_RUN  set to 1 to print only how many bytes the query would read
 set -euo pipefail
 : "${PROJECT:?set PROJECT to your Google Cloud project}"
-DATASET=${DATASET:-doi_oa_referral}
+TABLE=nosn-doi.oa.nosn_alternative   # created by sql/alternatives.sql
 OUT=${OUT:-table.csv}
 root=$(cd "$(dirname "$0")/.." && pwd)
 bq=(bq --location=EU --project_id="$PROJECT")
@@ -19,16 +19,12 @@ if [[ ${DRY_RUN:-} == 1 ]]; then
 fi
 : "${BUCKET:?set BUCKET to a Cloud Storage bucket, such as gs://my-bucket}"
 
-"${bq[@]}" show "$PROJECT:$DATASET" > /dev/null 2>&1 || "${bq[@]}" mk --dataset "$PROJECT:$DATASET"
-
-# Keep version, source and is_university in BigQuery, for checking the choices.
-"${bq[@]}" query --use_legacy_sql=false --max_rows=0 --replace \
-  --destination_table="$PROJECT:$DATASET.alternatives" < "$root/sql/alternatives.sql"
+"${bq[@]}" query --use_legacy_sql=false --max_rows=0 < "$root/sql/alternatives.sql"
 
 export_dir="${BUCKET%/}/doi-oa-referral/$(date +%Y%m%d-%H%M%S)"
 "${bq[@]}" query --use_legacy_sql=false --max_rows=0 "
   EXPORT DATA OPTIONS (uri = '$export_dir/part-*.csv.gz', format = 'CSV', compression = 'GZIP', header = TRUE)
-  AS SELECT doi, url FROM \`$PROJECT.$DATASET.alternatives\`"
+  AS SELECT doi, url FROM \`$TABLE\`"
 
 # gzip files can be joined end to end; the service skips the repeated headers.
 # Look one DOI up, which reads the whole file, before replacing an existing table.
