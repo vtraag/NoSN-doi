@@ -108,6 +108,7 @@ case("10.1007/left-sn", CELL, [(LEIDEN, L + "23", None, PUB, True)])
 case("10.1007/978-3-book", None, [(LEIDEN, L + "24", None, PUB, True)], L + "24")
 case("10.1007/no-location", "none", [(LEIDEN, L + "25", None, PUB, True)], L + "25")
 case("10.21203/rs.1", RSQ, [(LEIDEN, L + "26", None, PUB, True)], L + "26")
+case("10.1038/line\nbreak", NATURE, [(LEIDEN, L + "30", None, PUB, True)])
 # One work, two DOIs: only the SN one is referred.
 case("10.1038/with-arxiv-doi", NATURE,
      [(ARXIV, "https://doi.org/10.48550/arxiv.27", None, SUB, True, "doi:10.48550/arxiv.27")],

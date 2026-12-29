@@ -105,6 +105,8 @@ doi_judged AS (
   LEFT JOIN source_info AS s ON e.source_id = s.source_id
   CROSS JOIN settings
   WHERE e.doi IS NOT NULL
+    -- A line break inside a DOI would split a line of the exported file.
+    AND NOT REGEXP_CONTAINS(e.doi, r'[\x00-\x1f]')
 ),
 sn_doi AS (
   SELECT work_id, doi
