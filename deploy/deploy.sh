@@ -14,8 +14,8 @@ dir=/opt/doi-oa-referral
 [[ -r $table ]] || { echo "no table file at $table" >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-go -C "$root" vet .
-CGO_ENABLED=0 GOOS=linux GOARCH=${ARCH:-amd64} go -C "$root" build -trimpath -ldflags="-s -w" -o "$tmp/doi-oa-referral" .
+go -C "$root" vet ./src
+CGO_ENABLED=0 GOOS=linux GOARCH=${ARCH:-amd64} go -C "$root" build -trimpath -ldflags="-s -w" -o "$tmp/doi-oa-referral" ./src
 
 ssh "$host" "mkdir -p $dir"
 scp "$tmp/doi-oa-referral" "$host:$dir/doi-oa-referral.new"

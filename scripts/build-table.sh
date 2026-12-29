@@ -39,7 +39,7 @@ export_dir="${BUCKET%/}/doi-oa-referral/$(date +%Y%m%d-%H%M%S)"
 trap 'rm -f "$OUT.new"' EXIT
 gcloud storage cat "$export_dir/part-*.csv.gz" | gunzip -c > "$OUT.new"
 new=$(realpath "$OUT.new")
-go -C "$root" run . lookup -table "$new" 10.1038/test > /dev/null
+go -C "$root" run ./src lookup -table "$new" 10.1038/test > /dev/null
 mv "$OUT.new" "$OUT"
 gcloud storage rm "$export_dir/part-*.csv.gz"
 echo "$OUT: $(grep -vc '^doi,' "$OUT") DOIs"

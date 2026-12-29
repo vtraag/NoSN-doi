@@ -38,7 +38,7 @@ DRY_RUN=1 PROJECT=my-project scripts/build-table.sh
 PROJECT=my-project BUCKET=gs://my-bucket scripts/build-table.sh
 
 # 3. Try a few DOIs, then start the service.
-go build
+go build -o doi-oa-referral ./src
 ./doi-oa-referral lookup -table table.csv 10.1038/s41598-019-41695-z
 ./doi-oa-referral serve -table table.csv -addr :8080
 curl -I http://localhost:8080/10.1038/s41598-019-41695-z
@@ -153,15 +153,15 @@ Measured with 3 million made-up DOIs on a 4-core virtual machine:
 | `sql/sn_doi.sql` | finds all Springer Nature DOIs |
 | `sql/alternatives.sql` | chooses the copy for each DOI |
 | `scripts/build-table.sh` | runs the queries and downloads the table |
-| `table.go` | reads the table and looks DOIs up |
-| `handler.go` | redirect rules |
-| `main.go` | command line |
+| `src/table.go` | reads the table and looks DOIs up |
+| `src/handler.go` | redirect rules |
+| `src/main.go` | command line |
 | `deploy/` | server settings and installation script |
 | `docs/deploy.md` | deployment guide |
 
 ## Tests
 
 ```sh
-go test ./...              # table and redirects
-go test -run xxx -bench .  # size and speed
+go test ./...                    # table and redirects
+go test -run xxx -bench . ./src  # size and speed
 ```
