@@ -18,9 +18,8 @@ CWTS OpenAlex on BigQuery ──sql/alternatives.sql──▶ table.csv ──se
 
 ## Status
 
-The SQL has been run on made-up rows in a local BigQuery emulator, **not yet on the
-real data**. Column names and types come from the CWTS source code for the 2026aug
-release. Check the first real result as described below before going live.
+BigQuery accepts the SQL in a dry run against the 2026aug release, but it has **not yet
+been run on the real data**. Check the first real result as described below before going live.
 
 ## Use
 
@@ -131,7 +130,6 @@ Measured with 3 million made-up DOIs on a 4-core virtual machine:
 | | |
 |---|---|
 | `sql/alternatives.sql` | chooses the copy for each DOI |
-| `sql/test/run.py` | tests that query on made-up rows |
 | `scripts/build-table.sh` | runs the query and downloads the table |
 | `table.go` | reads the table and looks DOIs up |
 | `handler.go` | redirect rules |
@@ -142,7 +140,6 @@ Measured with 3 million made-up DOIs on a 4-core virtual machine:
 ## Tests
 
 ```sh
-go test ./...                                    # table and redirects
-go test -run xxx -bench .                        # size and speed
-python3 sql/test/run.py /path/to/bigquery-emulator  # query, see the file for the download
+go test ./...              # table and redirects
+go test -run xxx -bench .  # size and speed
 ```
