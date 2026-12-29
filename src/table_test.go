@@ -10,7 +10,7 @@ import (
 
 func mustTable(t testing.TB, csv string) Table {
 	t.Helper()
-	table, err := parseTable(csv)
+	table, err := parseTable(strings.NewReader(csv))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestBadInput(t *testing.T) {
 		"open quote":    "\"10.1007/a,https://a.example/\n",
 		"lone quote":    "\"\n",
 	} {
-		if _, err := parseTable(csv); err == nil {
+		if _, err := parseTable(strings.NewReader(csv)); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 	}
