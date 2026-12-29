@@ -1,6 +1,6 @@
 # Deployment guide
 
-This sets the service up on one rented server with Debian. Visitors connect to
+This sets the service up on one rented server with Ubuntu. Visitors connect to
 [Caddy](https://caddyserver.com), a web server that handles HTTPS. Caddy passes requests
 to the service, which listens only inside the server.
 
@@ -10,8 +10,10 @@ visitor ──HTTPS──▶ Caddy :443 ──▶ doi-oa-referral 127.0.0.1:8080
 
 ## What you need
 
-- A server with Debian 13, 2 GB of memory or more, and SSH access as `root`.
+- A server with Ubuntu 26.04 LTS, 2 GB of memory or more, and SSH access as `root`
+  (see step 2 if your provider gives you the user `ubuntu` instead).
 - A domain name, for example `doi.example.org`.
+- An [Ubuntu Pro](https://ubuntu.com/pro) token, free for personal use on up to 5 machines.
 - On your own computer: this repository, Go 1.24 or later, and `table.csv`
   (see "Use" in the [README](../README.md)).
 
@@ -20,7 +22,14 @@ visitor ──HTTPS──▶ Caddy :443 ──▶ doi-oa-referral 127.0.0.1:8080
 1. **Point the domain at the server.** At your domain provider, add an `A` record with the
    server's IPv4 address and an `AAAA` record with its IPv6 address.
 
-2. **Prepare the server.** Log in with `ssh root@SERVER` and run:
+2. **Prepare the server.** If you can only log in as `ubuntu`, first copy your SSH key to
+   `root`. This replaces any keys `root` already has:
+
+   ```sh
+   ssh ubuntu@SERVER 'sudo install -d -m 700 /root/.ssh && sudo install -m 600 ~/.ssh/authorized_keys /root/.ssh/authorized_keys'
+   ```
+
+   Then log in with `ssh root@SERVER` and run:
 
    ```sh
    apt update && apt full-upgrade -y
@@ -29,7 +38,15 @@ visitor ──HTTPS──▶ Caddy :443 ──▶ doi-oa-referral 127.0.0.1:8080
    ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
    ```
 
-   Port 80 is needed to obtain the certificate.
+   Port 80 is needed to obtain the certificate. Restart the server with `reboot` if the
+   file `/var/run/reboot-required` exists.
+
+   Caddy is in Ubuntu's community-maintained `universe` section, where some security
+   updates come only through Ubuntu Pro. Turn it on with your token:
+
+   ```sh
+   pro attach YOUR_TOKEN
+   ```
 
 3. **Install the service.** On your own computer:
 
