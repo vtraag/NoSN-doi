@@ -8,4 +8,4 @@ COPY --from=build /doi-oa-referral /doi-oa-referral
 USER 65534
 EXPOSE 8080
 ENTRYPOINT ["/doi-oa-referral"]
-CMD ["serve", "-table", "/data/table.bin"]
+CMD ["serve", "-table", "/data/table.csv"]
