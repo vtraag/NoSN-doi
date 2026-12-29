@@ -67,7 +67,7 @@ visitor ──HTTPS──▶ Caddy :443 ──▶ doi-oa-referral 127.0.0.1:8080
    table. The second should show doi.org.
 
    ```sh
-   curl -sI https://doi.example.org/10.1038/nature12373 | grep -i location
+   curl -sI https://doi.example.org/10.1038/s41598-019-41695-z | grep -i location
    curl -sI https://doi.example.org/10.1016/j.cell.2020.01.001 | grep -i location
    ```
 
