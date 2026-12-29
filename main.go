@@ -11,15 +11,15 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
 )
 
 const usage = `usage:
-  doi-oa-referral build -o table.bin < alternatives.csv
-  doi-oa-referral lookup -table table.bin DOI...
-  doi-oa-referral serve [-addr :8080] [-table table.bin] [-fallback https://doi.org]
+  doi-oa-referral lookup -table table.csv DOI...
+  doi-oa-referral serve [-addr :8080] [-table table.csv] [-fallback https://doi.org]
 `
 
 func main() {
@@ -30,8 +30,6 @@ func main() {
 	}
 	var err error
 	switch cmd, args := os.Args[1], os.Args[2:]; cmd {
-	case "build":
-		err = build(args)
 	case "lookup":
 		err = lookup(args)
 	case "serve":
@@ -45,31 +43,11 @@ func main() {
 	}
 }
 
-func build(args []string) error {
-	fs := flag.NewFlagSet("build", flag.ExitOnError)
-	out := fs.String("o", "table.bin", "table file to write")
-	fs.Parse(args)
-	entries, err := readCSV(os.Stdin)
-	if err != nil {
-		return err
-	}
-	t, err := writeTable(*out, entries)
-	if err != nil {
-		return err
-	}
-	st, err := os.Stat(*out)
-	if err != nil {
-		return err
-	}
-	log.Printf("%s: %d DOIs, %.1f MB, every entry checked", *out, t.Len(), float64(st.Size())/1e6)
-	return nil
-}
-
 func lookup(args []string) error {
 	fs := flag.NewFlagSet("lookup", flag.ExitOnError)
-	path := fs.String("table", "table.bin", "table file")
+	path := fs.String("table", "table.csv", "table file")
 	fs.Parse(args)
-	t, err := OpenTable(*path)
+	t, err := LoadTable(*path)
 	if err != nil {
 		return err
 	}
@@ -86,13 +64,18 @@ func lookup(args []string) error {
 func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	addr := fs.String("addr", ":8080", "address to listen on")
-	path := fs.String("table", "table.bin", "table file")
+	path := fs.String("table", "table.csv", "table file")
 	fallback := fs.String("fallback", "https://doi.org", "resolver for DOIs that are not in the table")
 	fs.Parse(args)
-	t, err := OpenTable(*path)
+	start := time.Now()
+	t, err := LoadTable(*path)
 	if err != nil {
 		return err
 	}
+	log.Printf("%d DOIs loaded in %.1f s", len(t), time.Since(start).Seconds())
+	// By default Go lets memory grow to twice the size of the table before it cleans up
+	// after finished requests. A tenth on top is plenty here.
+	debug.SetGCPercent(10)
 	srv := &http.Server{
 		Addr:              *addr,
 		Handler:           &Handler{table: t, fallback: strings.TrimRight(*fallback, "/")},
@@ -109,7 +92,7 @@ func serve(args []string) error {
 		defer cancel()
 		done <- srv.Shutdown(c)
 	}()
-	log.Printf("%d DOIs loaded, listening on %s", t.Len(), *addr)
+	log.Printf("listening on %s", *addr)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 type Handler struct {
-	table    *Table
+	table    Table
 	fallback string // resolver for everything that is not in the table
 }
 
