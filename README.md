@@ -136,16 +136,16 @@ A line that is not a DOI and a web address stops the program from starting.
   can answer. So do its own options, such as `?noredirect`.
 - The path and query are passed on with their original encoding.
 
-Measured with 3 million made-up DOIs on a 4-core virtual machine:
+Measured with 3 million made-up DOIs on a laptop (Intel Core i5-1335U, 10 cores, on battery):
 
 | | |
 |---|---|
-| Start-up | 1 second, to read a 230 MB `table.csv` |
-| Memory | 430 MB under load |
+| Start-up | 3 seconds, to read a 230 MB `table.csv` |
+| Memory | 480 MB under load |
 | Program | 6 MB |
-| Lookup | 0.4 µs if found, 0.03 µs if not |
+| Lookup | 0.6 µs if found, 0.05 µs if not |
 | Response | about 150 bytes |
-| Throughput | 80,000 requests per second, with the load generator on the same machine |
+| Throughput | 75,000 requests per second, with the load generator on the same machine |
 
 ## Files
 
