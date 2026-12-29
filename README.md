@@ -39,9 +39,9 @@ PROJECT=my-project BUCKET=gs://my-bucket scripts/build-table.sh
 
 # 3. Try a few DOIs, then start the service.
 go build
-./doi-oa-referral lookup -table table.csv 10.1038/nature12373
+./doi-oa-referral lookup -table table.csv 10.1038/s41598-019-41695-z
 ./doi-oa-referral serve -table table.csv -addr :8080
-curl -I http://localhost:8080/10.1038/nature12373
+curl -I http://localhost:8080/10.1038/s41598-019-41695-z
 ```
 
 The CWTS datasets are in the EU location, so the bucket and result dataset must be too.
