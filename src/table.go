@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Table maps each DOI, in lower case, to the address of its open access copy.
+// Table maps each DOI, in lower case, to the address of its alternative copy.
 type Table map[string]string
 
 // LoadTable reads a CSV file whose first two columns are doi and url. Further columns
