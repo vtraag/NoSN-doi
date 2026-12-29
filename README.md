@@ -124,10 +124,8 @@ the reader one or two redirects.
 
 ## How the service works
 
-**Lookup.** The table is an ordinary dictionary (a Go map) from DOI to address. To load it
-fast, the file is read in one go, the dictionary gets its full size at the start, and the
-DOIs and addresses in it are pieces of the file's text rather than copies. A line that is
-not a DOI and a web address stops the program from starting.
+**Lookup.** The table is an ordinary dictionary (a Go map) from DOI to address.
+A line that is not a DOI and a web address stops the program from starting.
 
 **Response.** A 302 with no body and four or five short headers.
 
