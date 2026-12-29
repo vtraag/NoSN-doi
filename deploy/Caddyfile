@@ -12,8 +12,9 @@
 
 doi.example.org {
 	reverse_proxy 127.0.0.1:8080 {
-		# Hold requests while the service restarts, instead of failing them.
-		lb_try_duration 5s
+		# Hold requests while the service restarts and loads its table, instead of
+		# failing them.
+		lb_try_duration 30s
 		lb_try_interval 50ms
 	}
 	# Smaller responses.

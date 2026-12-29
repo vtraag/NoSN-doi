@@ -4,7 +4,7 @@ After=network.target
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=/opt/doi-oa-referral/doi-oa-referral serve -addr 127.0.0.1:8080 -table /opt/doi-oa-referral/table.bin
+ExecStart=/opt/doi-oa-referral/doi-oa-referral serve -addr 127.0.0.1:8080 -table /opt/doi-oa-referral/table.csv
 Restart=always
 RestartSec=1
 LimitNOFILE=65536
