@@ -20,8 +20,10 @@ CWTS OpenAlex on BigQuery ──sql/sn_doi.sql──▶ nosn-doi.oa.sn_doi
 
 ## Status
 
-BigQuery accepts the SQL in a dry run against the 2026aug release, but it has **not yet
-been run on the real data**. Check the first real result as described below before going live.
+A table with all Springer Nature DOIs is available from `nosn-doi.oa.sn_doi`,
+which lists 20,490,042 DOIs. The DOIs with an alternative location outside of
+Springer Nature is available from `nosn-doi.oa.nosn_alternative`, which lists
+2,876,840 DOIs, amounting to about 14% of all Springer Nature DOIs.
 
 ## Use
 
