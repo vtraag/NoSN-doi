@@ -5,14 +5,14 @@ This sets the service up on one rented server with Debian. Visitors connect to
 to the service, which listens only inside the server.
 
 ```
-visitor ──HTTPS──▶ Caddy :443 ──▶ doi-oa-referral 127.0.0.1:8080 ──▶ table.bin
+visitor ──HTTPS──▶ Caddy :443 ──▶ doi-oa-referral 127.0.0.1:8080 ──▶ table.csv
 ```
 
 ## What you need
 
-- A server with Debian 13, 1 GB of memory or more, and SSH access as `root`.
+- A server with Debian 13, 2 GB of memory or more, and SSH access as `root`.
 - A domain name, for example `doi.example.org`.
-- On your own computer: this repository, Go 1.24 or later, and `table.bin`
+- On your own computer: this repository, Go 1.24 or later, and `table.csv`
   (see "Use" in the [README](../README.md)).
 
 ## First installation
@@ -34,7 +34,7 @@ visitor ──HTTPS──▶ Caddy :443 ──▶ doi-oa-referral 127.0.0.1:8080
 3. **Install the service.** On your own computer:
 
    ```sh
-   deploy/deploy.sh root@SERVER table.bin      # put ARCH=arm64 in front for an ARM server
+   deploy/deploy.sh root@SERVER table.csv      # put ARCH=arm64 in front for an ARM server
    ```
 
 4. **Install the web server settings.** Put your domain name in `deploy/Caddyfile`, then:
@@ -60,9 +60,9 @@ visitor ──HTTPS──▶ Caddy :443 ──▶ doi-oa-referral 127.0.0.1:8080
 
 ## New table or new version
 
-Run `deploy/deploy.sh root@SERVER table.bin` again. It checks the new files first. If the
+Run `deploy/deploy.sh root@SERVER table.csv` again. It checks the new files first. If the
 new version does not start, it puts the previous one back. Visitors notice nothing: Caddy
-holds their requests during the restart, which takes well under a second.
+holds their requests for the second or so that the restart takes.
 
 ## If something goes wrong
 

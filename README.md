@@ -9,11 +9,11 @@ publications to an open access copy hosted by someone else.
 | Springer Nature DOI without one | doi.org, unchanged |
 | any other DOI, or anything else | doi.org, unchanged |
 
-The service is one program and one file, `table.bin`. It has no database and no
-dependencies, and makes no outgoing connections.
+The service is one program and one file, `table.csv`, which it reads into memory when it
+starts. It has no database and no dependencies, and makes no outgoing connections.
 
 ```
-CWTS OpenAlex on BigQuery ──sql/alternatives.sql──▶ CSV ──build──▶ table.bin ──serve──▶ redirects
+CWTS OpenAlex on BigQuery ──sql/alternatives.sql──▶ table.csv ──serve──▶ redirects
 ```
 
 ## Status
@@ -31,20 +31,20 @@ tools, signed in, with a project of your own that the query is billed to.
 # 1. See how much data the query reads. This is free.
 DRY_RUN=1 PROJECT=my-project scripts/build-table.sh
 
-# 2. Run the query and write table.bin.
+# 2. Run the query and write table.csv.
 PROJECT=my-project BUCKET=gs://my-bucket scripts/build-table.sh
 
 # 3. Try a few DOIs, then start the service.
 go build
-./doi-oa-referral lookup -table table.bin 10.1038/nature12373
-./doi-oa-referral serve -table table.bin -addr :8080
+./doi-oa-referral lookup -table table.csv 10.1038/nature12373
+./doi-oa-referral serve -table table.csv -addr :8080
 curl -I http://localhost:8080/10.1038/nature12373
 ```
 
 The CWTS datasets are in the EU location, so the bucket and result dataset must be
 too. You can also paste `sql/alternatives.sql` into the BigQuery console, export the
-result as CSV, and run `./doi-oa-referral build -o table.bin < result.csv`. Only the
-first two columns, `doi` and `url`, are used.
+result as CSV, and use that file as `table.csv`. Only the first two columns, `doi` and
+`url`, are used.
 
 **Check the first result.** The full result stays in
 `my-project.doi_oa_referral.alternatives`, with the version and source of each copy:
@@ -58,12 +58,12 @@ GROUP BY ALL ORDER BY n DESC LIMIT 50
 Look for sources that are really Springer Nature or hold only metadata, and add
 their hosts to `settings` in the SQL.
 
-**Update.** For a new CWTS release, replace `openalex_2026aug` in the SQL, rebuild and
-restart. A failed build leaves the old `table.bin` in place.
+**Update.** For a new CWTS release, replace `openalex_2026aug` in the SQL, run the
+script again and restart. If the script fails, it leaves the old `table.csv` in place.
 
 **Host.** The [deployment guide](docs/deploy.md) covers a rented server with HTTPS. There
 is also a `Dockerfile` (not yet tested) for an image containing only the program; mount
-the table at `/data/table.bin`. `/healthz` answers 204. Answers may be cached for a day.
+the table at `/data/table.csv`. `/healthz` answers 204. Answers may be cached for a day.
 
 ## How a location is chosen
 
@@ -102,13 +102,10 @@ the reader one or two redirects.
 
 ## How the service works
 
-**Lookup.** `table.bin` holds a sorted 64-bit hash of each DOI, not the DOI. The top bits
-of the hash point to a bucket of about three entries, so a lookup reads a few memory
-locations whatever the table size. Addresses are stored as a number for a shared
-beginning plus the remainder. The file is memory-mapped, so start-up is immediate. The
-format is described in `table.go`. The builder reads back every entry before it
-replaces the old file, and stops if two DOIs share a hash. A DOI that is not in the table
-could match by accident, with odds of about 1 in 6 × 10¹² at 3 million entries.
+**Lookup.** The table is an ordinary dictionary (a Go map) from DOI to address. To load it
+fast, the file is read in one go, the dictionary gets its full size at the start, and the
+DOIs and addresses in it are pieces of the file's text rather than copies. A line that is
+not a DOI and a web address stops the program from starting.
 
 **Response.** A 302 with no body and four or five short headers.
 
@@ -122,11 +119,12 @@ Measured with 3 million made-up DOIs on a 4-core virtual machine:
 
 | | |
 |---|---|
-| Table | 73 MB, built in 6 seconds |
+| Start-up | 1 second, to read a 230 MB `table.csv` |
+| Memory | 430 MB under load |
 | Program | 6 MB |
-| Lookup | 0.6 µs if found, 0.04 µs if not |
+| Lookup | 0.4 µs if found, 0.03 µs if not |
 | Response | about 150 bytes |
-| Throughput | 50,000 requests per second, with the load generator on the same machine |
+| Throughput | 80,000 requests per second, with the load generator on the same machine |
 
 ## Files
 
@@ -134,8 +132,8 @@ Measured with 3 million made-up DOIs on a 4-core virtual machine:
 |---|---|
 | `sql/alternatives.sql` | chooses the copy for each DOI |
 | `sql/test/run.py` | tests that query on made-up rows |
-| `scripts/build-table.sh` | runs the query and builds the table |
-| `table.go` | table format, lookup and builder |
+| `scripts/build-table.sh` | runs the query and downloads the table |
+| `table.go` | reads the table and looks DOIs up |
 | `handler.go` | redirect rules |
 | `main.go` | command line |
 | `deploy/` | server settings and installation script |
